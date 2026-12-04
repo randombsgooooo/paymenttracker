@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tita Dianne's Payment Tracker</title>
+<style>
+  :root{
+    --bg:#f6f2ff;
+    --card:#ffffff;
+    --card2:#f1eafd;
+    --purple:#7c3aed;
+    --purple-dark:#5b21b6;
+    --purple-soft:#a78bfa;
+    --line:#e3d8fb;
+    --text:#241a45;
+    --muted:#6f678d;
+    --unpaid:#e6dcfa;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.45;padding:24px 16px 60px}
+  .wrap{max-width:1000px;margin:0 auto}
+  header{text-align:center;margin-bottom:28px}
+  h1{font-size:clamp(1.6rem,5vw,2.4rem);color:var(--purple);letter-spacing:.5px}
+  header p{color:var(--muted);margin-top:4px;font-size:.95rem}
+
+  .summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin-bottom:18px}
+  .stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;box-shadow:0 1px 3px rgba(91,33,182,.06)}
+  .stat .label{color:var(--muted);font-size:.8rem;text-transform:uppercase;letter-spacing:.08em}
+  .stat .value{font-size:1.6rem;font-weight:700;margin-top:4px}
+  .stat.hi{background:var(--purple);border-color:var(--purple);color:#fff}
+  .stat.hi .label{color:#e9ddff}
+
+  .cal{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:18px;box-shadow:0 1px 3px rgba(91,33,182,.06)}
+  .cal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+  .cal-head h3{font-size:1.1rem;color:var(--purple-dark)}
+  .cal-head button{background:var(--card2);color:var(--purple-dark);border:1px solid var(--line);border-radius:8px;width:36px;height:32px;font-size:1rem;cursor:pointer}
+  .cal-head button:hover:not(:disabled){border-color:var(--purple);color:var(--purple)}
+  .cal-head button:disabled{opacity:.35;cursor:default}
+  .dow,.days{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+  .dow div{text-align:center;font-size:.7rem;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;padding-bottom:4px}
+  .day{min-height:64px;background:var(--card2);border:1px solid transparent;border-radius:8px;padding:4px;font-size:.78rem;color:var(--muted);overflow:hidden}
+  .day.empty{background:transparent}
+  .day.today{border-color:var(--purple-dark);box-shadow:inset 0 0 0 1px var(--purple-dark)}
+  .day.has{border-color:var(--purple-soft);color:var(--text);background:#fff}
+  .day .n{display:block;margin-bottom:2px}
+  .chip{display:inline-block;font-size:.6rem;font-weight:700;padding:1px 5px;border-radius:5px;margin:1px 1px 0 0;background:var(--purple);color:#fff}
+  .chip.paid{background:transparent;border:1px solid #c5b5ec;color:var(--muted)}
+  .cal-list{margin-top:14px;border-top:1px solid var(--line);padding-top:10px;font-size:.85rem}
+  .cal-list .item{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid #efe8fd}
+  .cal-list .none{color:var(--muted)}
+  .legend{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px;font-size:.72rem;color:var(--muted)}
+  @media(max-width:520px){.day{min-height:52px;font-size:.7rem}.chip{font-size:.55rem;padding:1px 3px}}
+
+  .overall{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:28px;box-shadow:0 1px 3px rgba(91,33,182,.06)}
+  .overall .row{display:flex;justify-content:space-between;font-size:.85rem;color:var(--muted);margin-bottom:8px}
+  .bar{height:12px;border-radius:99px;background:var(--unpaid);overflow:hidden}
+  .bar > div{height:100%;background:linear-gradient(90deg,var(--purple),var(--purple-soft));border-radius:99px}
+
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:18px}
+  .loan{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;box-shadow:0 1px 3px rgba(91,33,182,.06)}
+  .loan h2{font-size:1.2rem;color:var(--purple-dark);display:flex;justify-content:space-between;align-items:center;gap:8px}
+  .badge{font-size:.7rem;padding:3px 9px;border-radius:99px;border:1px solid var(--purple);color:var(--purple);white-space:nowrap}
+  .badge.done{background:var(--purple);color:#fff}
+  .meta{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;margin:12px 0;font-size:.85rem}
+  .meta span{color:var(--muted)}
+  .meta b{display:block;color:var(--text);font-size:.95rem}
+  .loan .bar{margin:10px 0 4px}
+  .prog{font-size:.78rem;color:var(--muted);margin-bottom:12px}
+  .remain{display:flex;justify-content:space-between;background:var(--card2);border-radius:10px;padding:10px 12px;margin-bottom:12px;font-size:.9rem}
+  .remain b{color:var(--purple-dark)}
+  table{width:100%;border-collapse:collapse;font-size:.85rem}
+  th{text-align:left;color:var(--muted);font-weight:500;font-size:.72rem;text-transform:uppercase;letter-spacing:.06em;padding:6px 4px;border-bottom:1px solid var(--line)}
+  td{padding:7px 4px;border-bottom:1px solid #f0eafc}
+  td.amt{text-align:right;font-variant-numeric:tabular-nums}
+  th.amt{text-align:right}
+  .pill{display:inline-block;padding:2px 10px;border-radius:99px;font-size:.72rem;font-weight:600}
+  .pill.paid{background:var(--purple);color:#fff}
+  .pill.unpaid{background:transparent;border:1px solid #c5b5ec;color:var(--muted)}
+  tr.next td{background:rgba(124,58,237,.08)}
+  tr.next .pill.unpaid{border-color:var(--purple);color:var(--purple)}
+  footer{text-align:center;color:var(--muted);font-size:.78rem;margin-top:32px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Tita Dianne's Payment Tracker</h1>
+    <p>Monthly payment schedules &middot; amounts in &#8369;</p>
+  </header>
+
+  <section class="summary" id="summary"></section>
+  <section class="cal" id="calendar"></section>
+  <section class="overall" id="overall"></section>
+  <section class="grid" id="loans"></section>
+
+  <footer>Figures taken from the payment sheet (Copy of Sheet2).</footer>
+</div>
+
+<script>
+// status: 1 = Paid, 0 = Unpaid. Totals are computed from the schedule rows.
+const loans = [
+  { name:"GLoan", monthly:585.00,
+    sched:[["2026-07-06",585,1],["2026-08-06",585,1],["2026-09-06",585,1],["2026-10-06",585,1],["2026-11-06",585,1],["2026-12-06",585,1],
+           ["2027-01-06",585,0],["2027-02-06",585,0],["2027-03-06",585,0]] },
+  { name:"SLoan #1", monthly:569.14,
+    sched:[["2026-06-21",569.14,1],["2026-07-21",569.14,1],["2026-08-21",569.14,1],["2026-09-21",569.14,1],["2026-10-21",569.14,1],["2026-11-21",569.14,1],
+           ["2026-12-21",569.14,0],["2027-01-21",569.14,0],["2027-02-21",569.14,0]] },
+  { name:"SLoan #2", monthly:1200.00,
+    sched:[["2026-10-07",1200,1],["2026-11-07",1200,1],["2026-12-07",1200,1]] },
+  { name:"SLoan #3", monthly:1233.00,
+    sched:[["2027-01-03",1233,0],["2027-02-03",1233,0],["2027-03-03",1233,0]] },
+  { name:"SPayLater #1", monthly:350.90,
+    sched:[["2026-08-15",350.9,1],["2026-09-15",350.9,1],["2026-10-15",350.9,1],["2026-11-15",350.9,1],["2026-12-15",350.9,1],["2027-01-15",350.9,0]] },
+  { name:"SPayLater Limit Xtra", monthly:645.72,
+    sched:[["2026-09-15",645.72,1],["2026-10-15",645.72,1],["2026-11-15",645.72,1],["2026-12-15",645.72,1],
+           ["2027-01-15",645.72,0],["2027-02-15",645.72,0],["2027-03-15",645.72,0],["2027-04-15",645.72,0],["2027-05-15",645.72,0],
+           ["2027-06-15",645.72,0],["2027-07-15",645.72,0],["2027-08-15",645.72,0]] }
+];
+
+const r2 = n => Math.round(n*100)/100;
+loans.forEach(l => {
+  l.total = r2(l.sched.reduce((a,p)=>a+p[1],0));
+  l.paid = r2(l.sched.filter(p=>p[2]).reduce((a,p)=>a+p[1],0));
+  l.remaining = r2(l.total - l.paid);
+});
+
+const peso = n => "\u20B1" + n.toLocaleString("en-PH",{minimumFractionDigits:2,maximumFractionDigits:2});
+const fmtDate = s => new Date(s+"T00:00:00").toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"});
+
+const totalAll = r2(loans.reduce((a,l)=>a+l.total,0));
+const paidAll = r2(loans.reduce((a,l)=>a+l.paid,0));
+const remainAll = r2(loans.reduce((a,l)=>a+l.remaining,0));
+
+let next = null;
+loans.forEach(l => l.sched.forEach(p => {
+  if(!p[2] && (!next || p[0] < next.date)) next = {date:p[0], amt:p[1], loan:l.name};
+}));
+
+document.getElementById("summary").innerHTML = `
+  <div class="stat hi"><div class="label">Remaining to pay</div><div class="value">${peso(remainAll)}</div></div>
+  <div class="stat"><div class="label">Total paid</div><div class="value">${peso(paidAll)}</div></div>
+  <div class="stat"><div class="label">Total payments</div><div class="value">${peso(totalAll)}</div></div>
+  <div class="stat"><div class="label">Next payment due</div><div class="value">${next?fmtDate(next.date):"-"}</div>
+    <div class="label" style="margin-top:4px;text-transform:none">${next?next.loan+" &middot; "+peso(next.amt):""}</div></div>`;
+
+// ---------- Due-date calendar ----------
+const codes = {"GLoan":"GL","SLoan #1":"SL1","SLoan #2":"SL2","SLoan #3":"SL3","SPayLater #1":"SP1","SPayLater Limit Xtra":"SPX"};
+const events = {};
+loans.forEach(l => l.sched.forEach(p => {
+  (events[p[0]] = events[p[0]] || []).push({loan:l.name, amt:p[1], paid:!!p[2]});
+}));
+const allDates = Object.keys(events).sort();
+const firstKey = allDates[0].slice(0,7), lastKey = allDates[allDates.length-1].slice(0,7);
+const pad = n => String(n).padStart(2,"0");
+const now = new Date();
+const todayKey = now.getFullYear()+"-"+pad(now.getMonth()+1)+"-"+pad(now.getDate());
+let viewKey = todayKey.slice(0,7);
+if(viewKey < firstKey) viewKey = firstKey;
+if(viewKey > lastKey) viewKey = lastKey;
+
+function shiftMonth(key, d){
+  const [y,m] = key.split("-").map(Number);
+  const dt = new Date(y, m-1+d, 1);
+  return dt.getFullYear()+"-"+pad(dt.getMonth()+1);
+}
+function renderCalendar(){
+  const [y,m] = viewKey.split("-").map(Number);
+  const first = new Date(y, m-1, 1);
+  const daysIn = new Date(y, m, 0).getDate();
+  const title = first.toLocaleDateString("en-US",{month:"long",year:"numeric"});
+  let cells = "";
+  for(let i=0;i<first.getDay();i++) cells += '<div class="day empty"></div>';
+  for(let d=1; d<=daysIn; d++){
+    const key = viewKey+"-"+pad(d);
+    const ev = events[key] || [];
+    const chips = ev.map(e=>`<span class="chip ${e.paid?'paid':''}" title="${e.loan}">${codes[e.loan]}</span>`).join("");
+    cells += `<div class="day ${ev.length?'has':''} ${key===todayKey?'today':''}"><span class="n">${d}</span>${chips}</div>`;
+  }
+  const monthItems = allDates.filter(k=>k.startsWith(viewKey)).flatMap(k=>events[k].map(e=>({date:k,...e})));
+  const list = monthItems.length ? monthItems.map(e=>`
+      <div class="item">
+        <span><span class="chip ${e.paid?'paid':''}">${codes[e.loan]}</span> ${fmtDate(e.date)} &middot; ${e.loan}</span>
+        <span>${peso(e.amt)} <span class="pill ${e.paid?'paid':'unpaid'}">${e.paid?'Paid':'Unpaid'}</span></span>
+      </div>`).join("") : '<div class="none">No payments due this month.</div>';
+  const monthTotal = r2(monthItems.reduce((a,e)=>a+e.amt,0));
+  const monthUnpaid = r2(monthItems.filter(e=>!e.paid).reduce((a,e)=>a+e.amt,0));
+  document.getElementById("calendar").innerHTML = `
+    <div class="cal-head">
+      <button id="prevM" ${viewKey<=firstKey?'disabled':''} aria-label="Previous month">&lsaquo;</button>
+      <h3>Payment dates &middot; ${title}</h3>
+      <button id="nextM" ${viewKey>=lastKey?'disabled':''} aria-label="Next month">&rsaquo;</button>
+    </div>
+    <div class="dow"><div>Sun</div><div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div>Sat</div></div>
+    <div class="days">${cells}</div>
+    <div class="legend">
+      <span><span class="chip">SL1</span> Unpaid</span>
+      <span><span class="chip paid">SL1</span> Paid</span>
+      ${Object.entries(codes).map(([n,c])=>`<span>${c} = ${n}</span>`).join("")}
+    </div>
+    <div class="cal-list">
+      ${list}
+      ${monthItems.length?`<div class="item"><b>Month total</b><span><b>${peso(monthTotal)}</b> &middot; ${peso(monthUnpaid)} still unpaid</span></div>`:""}
+    </div>`;
+  document.getElementById("prevM").onclick = () => { viewKey = shiftMonth(viewKey,-1); renderCalendar(); };
+  document.getElementById("nextM").onclick = () => { viewKey = shiftMonth(viewKey,1); renderCalendar(); };
+}
+renderCalendar();
+
+const pct = Math.round(paidAll/totalAll*100);
+document.getElementById("overall").innerHTML = `
+  <div class="row"><span>Overall progress</span><span>${pct}% paid</span></div>
+  <div class="bar"><div style="width:${pct}%"></div></div>`;
+
+document.getElementById("loans").innerHTML = loans.map(l => {
+  const done = l.sched.filter(p=>p[2]).length;
+  const n = l.sched.length;
+  const p = Math.round(l.paid/l.total*100);
+  const nextIdx = l.sched.findIndex(x=>!x[2]);
+  const rows = l.sched.map((x,i)=>`
+    <tr class="${i===nextIdx?'next':''}">
+      <td>${fmtDate(x[0])}</td>
+      <td class="amt">${peso(x[1])}</td>
+      <td><span class="pill ${x[2]?'paid':'unpaid'}">${x[2]?'Paid':'Unpaid'}</span></td>
+    </tr>`).join("");
+  return `
+  <article class="loan">
+    <h2>${l.name} <span class="badge ${done===n?'done':''}">${done}/${n} paid</span></h2>
+    <div class="meta">
+      <div><span>Monthly payment</span><b>${peso(l.monthly)}</b></div>
+      <div><span>Payments left</span><b>${n-done}</b></div>
+      <div><span>Total w/ interest</span><b>${peso(l.total)}</b></div>
+      <div><span>Paid so far</span><b>${peso(l.paid)}</b></div>
+    </div>
+    <div class="bar"><div style="width:${p}%"></div></div>
+    <div class="prog">${p}% paid</div>
+    <div class="remain"><span>Remaining balance</span><b>${peso(l.remaining)}</b></div>
+    <table>
+      <thead><tr><th>Due date</th><th class="amt">Amount</th><th>Status</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table>
+  </article>`;
+}).join("");
+</script>
+</body>
+</html>
